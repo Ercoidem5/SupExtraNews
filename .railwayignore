@@ -1,0 +1,10 @@
+# Игнорируем файлы при деплое на Railway
+miniapp/
+*.md
+.env
+.env.local
+.git/
+.gitignore
+test/
+cmd/
+

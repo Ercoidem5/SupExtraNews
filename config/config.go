@@ -208,7 +208,13 @@ func LoadConfig(configPath string) (*Config, error) {
 	config.EnableSmartTruncation = getEnvBool("ENABLE_SMART_TRUNCATION", config.EnableSmartTruncation)
 
 	// API settings
-	config.API.Port = getEnvString("API_PORT", "8080")
+	// Railway автоматически устанавливает переменную PORT
+	// Используем её если доступна, иначе используем API_PORT или дефолт
+	if port := os.Getenv("PORT"); port != "" {
+		config.API.Port = port
+	} else {
+		config.API.Port = getEnvString("API_PORT", "8080")
+	}
 	config.API.MiniAppURL = getEnvString("MINIAPP_URL", "")
 
 	return config, nil

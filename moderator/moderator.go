@@ -2,6 +2,7 @@ package moderator
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,9 +54,13 @@ func NewModerator(botToken string, adminIDs []int64, allowedIDs []int64, logger 
 }
 
 func (m *Moderator) Start(ctx context.Context) error {
+	if m.botToken == "" {
+		return fmt.Errorf("telegram token is not set")
+	}
+
 	bot, err := tgbot.NewBotAPI(m.botToken)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to create bot API: %w", err)
 	}
 	m.bot = bot
 
