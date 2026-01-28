@@ -60,10 +60,26 @@ func (c *Client) PostPhoto(ctx context.Context, imageURL string, caption string)
 	req1.Header.Set("Content-Type", "application/json")
 	resp1, err := c.httpClient.Do(req1)
 	if err != nil {
+		c.logger.Error("Failed to create Instagram media container", zap.Error(err))
 		return err
 	}
 	defer resp1.Body.Close()
 	if resp1.StatusCode < 200 || resp1.StatusCode >= 300 {
+		var errorResp struct {
+			Error struct {
+				Message string `json:"message"`
+				Type    string `json:"type"`
+				Code    int    `json:"code"`
+			} `json:"error"`
+		}
+		if err := json.NewDecoder(resp1.Body).Decode(&errorResp); err == nil {
+			c.logger.Error("Instagram media create failed",
+				zap.String("message", errorResp.Error.Message),
+				zap.String("type", errorResp.Error.Type),
+				zap.Int("code", errorResp.Error.Code),
+			)
+			return fmt.Errorf("instagram media create failed: %s (code: %d)", errorResp.Error.Message, errorResp.Error.Code)
+		}
 		return fmt.Errorf("instagram media create failed: %s", resp1.Status)
 	}
 	var mediaResp struct {
@@ -87,12 +103,31 @@ func (c *Client) PostPhoto(ctx context.Context, imageURL string, caption string)
 	req2.Header.Set("Content-Type", "application/json")
 	resp2, err := c.httpClient.Do(req2)
 	if err != nil {
+		c.logger.Error("Failed to publish Instagram media", zap.Error(err))
 		return err
 	}
 	defer resp2.Body.Close()
 	if resp2.StatusCode < 200 || resp2.StatusCode >= 300 {
+		var errorResp struct {
+			Error struct {
+				Message string `json:"message"`
+				Type    string `json:"type"`
+				Code    int    `json:"code"`
+			} `json:"error"`
+		}
+		if err := json.NewDecoder(resp2.Body).Decode(&errorResp); err == nil {
+			c.logger.Error("Instagram publish failed",
+				zap.String("message", errorResp.Error.Message),
+				zap.String("type", errorResp.Error.Type),
+				zap.Int("code", errorResp.Error.Code),
+			)
+			return fmt.Errorf("instagram publish failed: %s (code: %d)", errorResp.Error.Message, errorResp.Error.Code)
+		}
 		return fmt.Errorf("instagram publish failed: %s", resp2.Status)
 	}
+	c.logger.Info("Successfully published to Instagram",
+		zap.String("media_id", mediaResp.ID),
+	)
 	return nil
 }
 
